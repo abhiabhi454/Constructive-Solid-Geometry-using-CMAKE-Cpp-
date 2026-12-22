@@ -5,7 +5,7 @@ namespace implicit
     class Rectangle : public AbsImplicitGeometry
     {
     public:
-        Rectangle(double x1, double x2, double y1, double y2);
+        Rectangle(double x1, double y1, double x2, double y2);
 
         bool inside(double x, double y) const override;
     private:

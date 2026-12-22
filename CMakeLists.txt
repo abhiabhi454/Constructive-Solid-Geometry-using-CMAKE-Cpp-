@@ -1,32 +1,52 @@
-cmake_minimum_required( VERSION 3.4.3 )
+cmake_minimum_required(VERSION 3.14)
 
-# Project name and programming language
-project( implicitgeometry CXX )
+project(implicitgeometry LANGUAGES CXX)
 
-# Gather files and store paths in CMake variables
-file( GLOB LIBRARY_SOURCE_FILES library/src/*.cpp )
-file( GLOB TEST_SOURCE_FILES library/test/*.cpp )
-file( GLOB HEADER_FILES library/inc/*.h* )
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Specify the folders with header files, otherwise our includes are not found 
-include_directories( external/catch )
-include_directories( library/inc )
+# Common warning flags, applied per target
+add_library(project_warnings INTERFACE)
+if(MSVC)
+    target_compile_options(project_warnings INTERFACE /W4 /permissive-)
+else()
+    target_compile_options(project_warnings INTERFACE -Wall -Wextra -Wpedantic)
+endif()
 
-# Enables exporting all symbols to the dll on windows
-set( CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON )
+# --- Library -----------------------------------------------------------------
+add_library(implicitgeometry
+    src/AbsOperation.cpp
+    src/Circle.cpp
+    src/Rectangle.cpp
+    src/Union.cpp
+    src/Intersection.cpp
+    src/Difference.cpp
+)
+target_include_directories(implicitgeometry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(implicitgeometry PRIVATE project_warnings)
 
-# When compiling with gcc we need to compile libraries with fPIC (stands for position independent code).
-if( CMAKE_COMPILER_IS_GNUCXX )
-    set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC -pedantic -Wall -Werror -std=c++11" )
-endif( CMAKE_COMPILER_IS_GNUCXX )
+# --- Demo driver (ASCII rendering of a CSG shape) -----------------------------
+add_executable(csg_demo src/main.cpp)
+target_link_libraries(csg_demo PRIVATE implicitgeometry project_warnings)
 
-# Add compilation target for our library
-add_library( implicitgeometry SHARED ${LIBRARY_SOURCE_FILES} ${HEADER_FILES} )
+# --- Tests (Catch2 v2, vendored single header) --------------------------------
+include(CTest)
+if(BUILD_TESTING)
+    add_library(catch2 INTERFACE)
+    target_include_directories(catch2 SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/catch2)
+    # The vendored Catch2 v2.5.0 uses MINSIGSTKSZ in a constant expression, which
+    # no longer compiles against glibc >= 2.34. POSIX signal handling is not needed here.
+    target_compile_definitions(catch2 INTERFACE CATCH_CONFIG_NO_POSIX_SIGNALS)
 
-# Add compilation target for our executables
-add_executable( implicitgeometry_testrunner ${TEST_SOURCE_FILES} ${HEADER_FILES} )
-add_executable( main drivers/main.cpp ${HEADER_FILES} )
+    add_executable(implicitgeometry_tests
+        tests/main_test.cpp
+        tests/AbsImplicitGeometry_test.cpp
+        tests/Circle_test.cpp
+        tests/Rectangle_test.cpp
+        tests/Operation_test.cpp
+    )
+    target_link_libraries(implicitgeometry_tests PRIVATE implicitgeometry catch2 project_warnings)
 
-# Add link depenencies
-target_link_libraries( implicitgeometry_testrunner implicitgeometry )
-target_link_libraries( main implicitgeometry )
+    add_test(NAME implicitgeometry_tests COMMAND implicitgeometry_tests)
+endif()

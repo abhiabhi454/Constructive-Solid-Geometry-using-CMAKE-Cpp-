@@ -7,7 +7,7 @@ namespace implicit
 
 class AbsImplicitGeometryMock : public AbsImplicitGeometry
 {
-  	virtual bool inside( double x, double y ) const
+  	bool inside( double /*x*/, double /*y*/ ) const override
     {
   		return true;
     }

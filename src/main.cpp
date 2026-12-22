@@ -57,8 +57,8 @@ int main( )
     auto root = std::make_shared<implicit::Difference>(union1, circle2);
 
     std::cout << "Point (0, 0): " << root->inside(0.0, 0.0) << std::endl;
-    std::cout << "Point (1, 0): " << root->inside(0.0, 1.0) << std::endl;
-    std::cout << "Point (1, 0): " << root->inside(1.1, 0.0) << std::endl;
+    std::cout << "Point (0, 1): " << root->inside(0.0, 1.0) << std::endl;
+    std::cout << "Point (1.1, 0): " << root->inside(1.1, 0.0) << std::endl;
     
     // ... 
     // (to be used in the quad tree example)
